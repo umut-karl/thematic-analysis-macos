@@ -17,6 +17,14 @@ struct ThemeNode: Identifiable, Codable, Hashable {
     var parentID: UUID?
     var colorIndex: Int
     var note: String? = nil
+    var sortOrder: Int? = nil
+
+    static func precedes(_ lhs: ThemeNode, _ rhs: ThemeNode) -> Bool {
+        let left = lhs.sortOrder ?? Int.max
+        let right = rhs.sortOrder ?? Int.max
+        if left != right { return left < right }
+        return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+    }
 }
 
 struct CodingUnit: Identifiable, Codable, Hashable {
@@ -91,6 +99,7 @@ struct Interview: Identifiable, Codable, Hashable {
     var importedAt: Date = .now
     var segments: [TranscriptSegment]
     var codingUnits: [CodingUnit] = []
+    var audioRelativePath: String? = nil
 }
 
 struct AnalysisProject: Codable {
@@ -99,6 +108,7 @@ struct AnalysisProject: Codable {
     var themes: [ThemeNode]
     var updatedAt: Date = .now
     var analysisMethodProfile: AnalysisMethodProfile? = nil
+    var deletedDefaultThemePaths: Set<String>? = nil
 }
 
 enum WorkspaceSection: String, CaseIterable, Identifiable {
@@ -108,7 +118,9 @@ enum WorkspaceSection: String, CaseIterable, Identifiable {
     case coding = "Kodlama"
     case coded = "Kodlanmış Alıntılar"
     case overview = "Tüm Görüşmeler"
+    case themeList = "Tema Listesi"
     case map = "Tema Haritası"
+    case participantMap = "Katılımcı Haritası"
     case assistant = "Analiz Asistanı"
     case analysisContext = "Bağlam"
     case savedAnalyses = "Kaydedilen Analizler"
@@ -133,7 +145,9 @@ enum WorkspaceSection: String, CaseIterable, Identifiable {
         case .coding: "tag"
         case .coded: "line.3.horizontal.decrease.circle"
         case .overview: "person.3"
+        case .themeList: "list.bullet.indent"
         case .map: "point.3.connected.trianglepath.dotted"
+        case .participantMap: "person.2.wave.2"
         case .assistant: "bubble.left.and.bubble.right"
         case .analysisContext: "doc.text"
         case .savedAnalyses: "tray.full"

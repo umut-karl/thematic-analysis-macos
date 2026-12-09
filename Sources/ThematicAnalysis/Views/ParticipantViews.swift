@@ -3,7 +3,9 @@ import UniformTypeIdentifiers
 
 struct ParticipantDirectoryView: View {
     @ObservedObject var store: AnalysisStore
+    let onOpenCoding: (UUID) -> Void
     @State private var editingInterview: Interview?
+    @State private var pendingDeleteID: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -18,26 +20,48 @@ struct ParticipantDirectoryView: View {
 
             Table(store.project.interviews, selection: $store.selectedInterviewID) {
                 TableColumn("Katılımcı") { interview in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(interview.participant).fontWeight(.medium)
-                        Text(interview.name).font(.caption).foregroundStyle(.secondary)
+                    codingNavigationCell(for: interview) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(interview.participant).fontWeight(.medium)
+                            Text(interview.name).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }.width(min: 150, ideal: 210)
                 TableColumn("Cinsiyet") { interview in
-                    Text(verbatim: AppLocalization.string(interview.participantDetails?.gender.nilIfEmpty ?? "—"))
+                    codingNavigationCell(for: interview) {
+                        Text(verbatim: AppLocalization.string(interview.participantDetails?.gender.nilIfEmpty ?? "—"))
+                    }
                 }
                     .width(min: 80, ideal: 100)
-                TableColumn("Yaş") { interview in Text(interview.participantDetails?.age.nilIfEmpty ?? "—") }
+                TableColumn("Yaş") { interview in
+                    codingNavigationCell(for: interview) {
+                        Text(interview.participantDetails?.age.nilIfEmpty ?? "—")
+                    }
+                }
                     .width(55)
-                TableColumn("Eğitim") { interview in Text(interview.participantDetails?.education.nilIfEmpty ?? "—") }
+                TableColumn("Eğitim") { interview in
+                    codingNavigationCell(for: interview) {
+                        Text(interview.participantDetails?.education.nilIfEmpty ?? "—")
+                    }
+                }
                     .width(min: 120, ideal: 170)
-                TableColumn("Meslek") { interview in Text(interview.participantDetails?.occupation.nilIfEmpty ?? "—") }
+                TableColumn("Meslek") { interview in
+                    codingNavigationCell(for: interview) {
+                        Text(interview.participantDetails?.occupation.nilIfEmpty ?? "—")
+                    }
+                }
                     .width(min: 120, ideal: 170)
                 TableColumn("Transkript") { interview in
-                    Text(interview.segments.count.formatted()) + Text(" satır")
+                    codingNavigationCell(for: interview) {
+                        Text(interview.segments.count.formatted()) + Text(" satır")
+                    }
                 }
                     .width(90)
-                TableColumn("Kodlama") { interview in Text(interview.codingUnits.count.formatted()) }
+                TableColumn("Kodlama") { interview in
+                    codingNavigationCell(for: interview) {
+                        Text(interview.codingUnits.count.formatted())
+                    }
+                }
                     .width(70)
                 TableColumn("") { interview in
                     Button {
@@ -52,6 +76,21 @@ struct ParticipantDirectoryView: View {
                 }
                 .width(38)
             }
+            .contextMenu(forSelectionType: UUID.self) { selection in
+                if let interviewID = selection.first {
+                    Button {
+                        store.duplicateParticipant(interviewID: interviewID)
+                    } label: {
+                        Label("Çoğalt", systemImage: "plus.square.on.square")
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        pendingDeleteID = interviewID
+                    } label: {
+                        Label("Katılımcıyı Sil", systemImage: "trash")
+                    }
+                }
+            }
             .overlay {
                 if store.project.interviews.isEmpty {
                     ContentUnavailableView(
@@ -65,10 +104,51 @@ struct ParticipantDirectoryView: View {
         .sheet(item: $editingInterview) { interview in
             ParticipantEditView(store: store, interviewID: interview.id)
         }
+        .alert("Katılımcı silinsin mi?", isPresented: deleteAlertBinding) {
+            Button("Vazgeç", role: .cancel) { pendingDeleteID = nil }
+            Button("Katılımcıyı Sil", role: .destructive) {
+                if let id = pendingDeleteID { store.deleteParticipant(interviewID: id) }
+                pendingDeleteID = nil
+            }
+        } message: {
+            Text(verbatim: deleteAlertMessage)
+        }
+    }
+
+    private var deleteAlertBinding: Binding<Bool> {
+        Binding(get: { pendingDeleteID != nil }, set: { if !$0 { pendingDeleteID = nil } })
+    }
+
+    private func codingNavigationCell<Content: View>(
+        for interview: Interview,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onOpenCoding(interview.id)
+            }
+    }
+
+    private var deleteAlertMessage: String {
+        guard let id = pendingDeleteID,
+              let interview = store.project.interviews.first(where: { $0.id == id }) else { return "" }
+        return String(
+            format: AppLocalization.string("“%@” katılımcısı, %d transkript satırı ve %d kodlama birimiyle birlikte silinecek. Bu işlem geri alınamaz."),
+            interview.participant,
+            interview.segments.count,
+            interview.codingUnits.count
+        )
     }
 }
 
 struct ParticipantCreationView: View {
+    private enum FileImporterKind {
+        case transcript
+        case audio
+    }
+
     @ObservedObject var store: AnalysisStore
     let onCancel: () -> Void
     let onSaved: () -> Void
@@ -78,8 +158,9 @@ struct ParticipantCreationView: View {
     @State private var source: ParticipantTranscriptSource = .transcriptFile
     @State private var transcriptURL: URL?
     @State private var audioURL: URL?
-    @State private var showTranscriptImporter = false
-    @State private var showAudioImporter = false
+    @State private var fileImporterKind: FileImporterKind = .transcript
+    @State private var showFileImporter = false
+    @State private var isTranscriptDropTargeted = false
     @State private var isTranscribing = false
     @State private var transcriptionResult: OpenAITranscriptionResult?
     @State private var speakerNames: [String: String] = [:]
@@ -158,26 +239,11 @@ struct ParticipantCreationView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .fileImporter(
-            isPresented: $showTranscriptImporter,
-            allowedContentTypes: [UTType(filenameExtension: "xlsx")!, .commaSeparatedText, .tabSeparatedText],
+            isPresented: $showFileImporter,
+            allowedContentTypes: fileImporterAllowedContentTypes,
             allowsMultipleSelection: false
         ) { result in
-            if case let .success(urls) = result { transcriptURL = urls.first }
-            if case let .failure(error) = result { store.lastMessage = error.localizedDescription }
-        }
-        .fileImporter(
-            isPresented: $showAudioImporter,
-            allowedContentTypes: supportedAudioTypes,
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case let .success(urls):
-                audioURL = urls.first
-                transcriptionResult = nil
-                speakerNames = [:]
-            case let .failure(error):
-                errorMessage = error.localizedDescription
-            }
+            handleFileImport(result)
         }
         .alert("İşlem tamamlanamadı", isPresented: Binding(
             get: { errorMessage != nil },
@@ -204,11 +270,68 @@ struct ParticipantCreationView: View {
             }
             Spacer()
             Button(AppLocalization.string(transcriptURL == nil ? "Transkript Seç…" : "Dosyayı Değiştir…")) {
-                showTranscriptImporter = true
+                presentFileImporter(.transcript)
             }
         }
         .padding(14)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(
+                    isTranscriptDropTargeted ? Color.accentColor : Color.clear,
+                    style: StrokeStyle(lineWidth: 2, dash: [6, 4])
+                )
+            if isTranscriptDropTargeted {
+                Label("Transkript dosyasını bırak", systemImage: "doc.badge.plus")
+                    .font(.callout.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(.regularMaterial, in: Capsule())
+                    .allowsHitTesting(false)
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            handleTranscriptDrop(urls)
+        } isTargeted: { isTargeted in
+            isTranscriptDropTargeted = isTargeted
+        }
+    }
+
+    private func handleTranscriptDrop(_ urls: [URL]) -> Bool {
+        guard let url = urls.first(where: TranscriptImporter.supportsFile) else { return false }
+        transcriptURL = url
+        return true
+    }
+
+    private var fileImporterAllowedContentTypes: [UTType] {
+        switch fileImporterKind {
+        case .transcript:
+            return [UTType(filenameExtension: "xlsx")!, .commaSeparatedText, .tabSeparatedText]
+        case .audio:
+            return supportedAudioTypes
+        }
+    }
+
+    private func presentFileImporter(_ kind: FileImporterKind) {
+        fileImporterKind = kind
+        showFileImporter = true
+    }
+
+    private func handleFileImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case let .success(urls):
+            guard let url = urls.first else { return }
+            switch fileImporterKind {
+            case .transcript:
+                transcriptURL = url
+            case .audio:
+                audioURL = url
+                transcriptionResult = nil
+                speakerNames = [:]
+            }
+        case let .failure(error):
+            errorMessage = error.localizedDescription
+        }
     }
 
     private var audioTranscriptionCard: some View {
@@ -223,7 +346,7 @@ struct ParticipantCreationView: View {
                 }
                 Spacer()
                 Button(AppLocalization.string(audioURL == nil ? "Ses Kaydı Seç…" : "Dosyayı Değiştir…")) {
-                    showAudioImporter = true
+                    presentFileImporter(.audio)
                 }
             }
 
@@ -413,9 +536,11 @@ struct ParticipantCreationView: View {
                 diarizedSegments: result.segments,
                 speakerNames: speakerNames,
                 sourceFileName: audioURL.lastPathComponent,
-                model: result.model
+                model: result.model,
+                sourceAudioURL: audioURL
             )
             if interviewID != nil { onSaved() }
+            else { errorMessage = store.lastMessage }
         }
     }
 }

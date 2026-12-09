@@ -10,3 +10,6 @@ DerivedData/
 # Local research data and Codex workspace configuration are not part of the app.
 Research Data/
 .codex/
+
+# Local research exports and literature are private.
+Analiz/

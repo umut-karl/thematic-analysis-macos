@@ -42,6 +42,14 @@ enum AppLocalization {
         let localized = bundle.localizedString(forKey: source, value: source, table: nil)
         if localized != source { return localized }
 
+        let exactPrefixReplacements: [(String, String)] = [
+            ("Ses kaydı projeye eklendi: ", "Audio attached to project: "),
+            ("Ses kaydı eklenemedi: ", "Could not attach audio: ")
+        ]
+        for (turkish, english) in exactPrefixReplacements where source.hasPrefix(turkish) {
+            return english + source.dropFirst(turkish.count)
+        }
+
         var result = source
         let replacements: [(String, String)] = [
             ("İçe aktarma başarısız: ", "Import failed: "),

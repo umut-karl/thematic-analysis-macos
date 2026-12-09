@@ -17,6 +17,11 @@ enum ImportError: LocalizedError {
 }
 
 enum TranscriptImporter {
+    static func supportsFile(at url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        return ["xlsx", "csv", "tsv"].contains(url.pathExtension.lowercased())
+    }
+
     static func importFile(at url: URL) throws -> [TranscriptSegment] {
         let didAccess = url.startAccessingSecurityScopedResource()
         defer { if didAccess { url.stopAccessingSecurityScopedResource() } }

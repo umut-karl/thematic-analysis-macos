@@ -28,21 +28,29 @@ The interface can be switched between English and Turkish from Settings.
   analytic decision automatically.
 - Create and restore complete project backups.
 
-## Latest update — October 5, 2026
+## Latest update — December 9, 2026
 
-- Analysis Assistant is now a dedicated workspace with chat history, editable
-  project context, saved analyses, clickable follow-up questions, and review
-  decisions for every AI response.
-- The native app now launches in English by default, including a one-time
-  migration for earlier installations that inherited the Turkish default.
-- Dynamic labels and status text now use the selected app language reliably;
-  this also fixes previously untranslated states such as **No file selected**.
-- The Project Library has a redesigned empty state with clear actions for
-  creating a study or opening a backup, plus a local-storage privacy cue.
-- Legacy default project names are migrated from **Yeni Tematik Analiz** to
-  **Untitled Project** without changing researcher-authored project names.
-- Additional analysis, context, codebook, journal, and reporting labels were
-  audited for consistent English and Turkish presentation.
+The public macOS app now includes the coding and theme-management improvements
+from the current desktop version:
+
+- Edit transcript rows directly from the coding workspace, with smoother typing
+  and corrected row sizing so edited text remains fully visible.
+- Keep the last transcript position for each interview when filtering or returning
+  to the workspace, with faster native table scrolling and reliable row selection.
+- Rename, move, reorder, and delete themes from the Theme List. Deletion asks for
+  confirmation, and the Theme Map follows the same hierarchy and ordering.
+- See all themes assigned across selected rows, including partial assignments.
+- Write long analytic notes in a multiline editor that grows with the text.
+- Play attached interview audio and seek to a transcript row's timestamp.
+- Explore participant theme maps, update participant details, duplicate or delete
+  participants, and rename the active project.
+
+The public app retains its existing application identity, storage locations,
+English/Turkish interface, and synthetic demo. No private research data or
+research-specific default theme catalog is bundled.
+
+Analytic notes are included in coded-excerpt CSV exports and full project ZIP
+backups. The transcript-only Excel export contains transcript fields, not notes.
 
 ## AI-assisted analysis, with researcher control
 

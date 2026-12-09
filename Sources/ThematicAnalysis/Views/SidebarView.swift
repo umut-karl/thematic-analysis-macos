@@ -28,7 +28,7 @@ struct SidebarView: View {
                 }
             }
             Section("Proje Analizi") {
-                ForEach([WorkspaceSection.overview, .map]) { section in
+                ForEach([WorkspaceSection.overview, .themeList, .map, .participantMap]) { section in
                     Label { Text(section.localizedTitle) } icon: { Image(systemName: section.symbol) }.tag(section)
                 }
             }

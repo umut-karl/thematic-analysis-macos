@@ -21,6 +21,9 @@
 "Yeni Tematik Analiz Projesi" = "New Thematic Analysis Project";
 "Katılımcılar, transkriptler, temalar ve kodlamalar bu projede birlikte saklanır." = "Participants, transcripts, themes, and coding are stored together in this project.";
 "Proje adı" = "Project name";
+"Proje" = "Project";
+"Proje Adını Değiştir" = "Rename Project";
+"Proje adını değiştirmek için önce bir proje açın." = "Open a project before changing its name.";
 "Örn. Yapay Zekâ Görüşmeleri" = "e.g. AI Interviews";
 "Vazgeç" = "Cancel";
 "Proje Oluştur" = "Create Project";
@@ -29,11 +32,54 @@
 "Analitik Görünümler" = "Analytical Views";
 "Katılımcı Ekle" = "Add Participant";
 "Katılımcılar" = "Participants";
+"Çoğalt" = "Duplicate";
+"Katılımcıyı Sil" = "Delete Participant";
+"Katılımcı silinsin mi?" = "Delete participant?";
+"“%@” katılımcısı, %d transkript satırı ve %d kodlama birimiyle birlikte silinecek. Bu işlem geri alınamaz." = "“%@” and its %d transcript row(s) and %d coding unit(s) will be deleted. This cannot be undone.";
 "Transkript" = "Transcript";
 "Kodlama" = "Coding";
 "Kodlanmış Alıntılar" = "Coded Excerpts";
 "Tüm Görüşmeler" = "All Interviews";
 "Tema Haritası" = "Theme Map";
+"Katılımcı Haritası" = "Participant Map";
+"Bir katılımcı seçerek kodlamalarının ana tema dallarındaki dağılımını görün." = "Select a participant to see how their coding is distributed across main theme branches.";
+"Katılımcı seçin" = "Select a participant";
+"Tema yoğunluklarını görmek için soldaki listeden bir katılımcı seçin." = "Select a participant from the list to view theme concentrations.";
+"Tema yoğunluğu" = "Theme concentration";
+"Bu katılımcının kodlama birimlerine tema atandığında yoğunluk haritası burada oluşur." = "The concentration map will appear here after themes are assigned to this participant's coding units.";
+"Her oran, katılımcının kodlama birimlerinin bu tema veya alt temalarıyla ilişkilendirilen payını gösterir." = "Each percentage shows the share of the participant's coding units linked to this theme or its subthemes.";
+"Bu katılımcının temaya bağlı alıntılarını göster" = "Show this participant's excerpts linked to the theme";
+"Alt tema dalları" = "Subtheme branches";
+"Bu temanın alt dalı yok." = "This theme has no subtheme branches.";
+"Üst temaya dön" = "Return to parent theme";
+"Üst tema haritasına dön" = "Return to parent theme map";
+"%d kodlama birimi · %d dolu alt dal" = "%d coding unit(s) · %d used sub-branch(es)";
+"Bu dalda kullanılan alt tema yok." = "No used subthemes in this branch.";
+"Yalnızca bu katılımcının kodlamalarında kullanılan alt temalar gösterilir." = "Only subthemes used in this participant's coding are shown.";
+"Bu alt tema dalına in" = "Open this subtheme branch";
+"%d alt dal" = "%d subtheme branch(es)";
+"%d katılımcı" = "%d participant(s)";
+"%d kodlama birimi" = "%d coding unit(s)";
+"%d kodlama birimi · %d bağlı ana tema" = "%d coding unit(s) · %d linked main theme(s)";
+"%d / %d kodlama birimi" = "%d / %d coding unit(s)";
+"Tema Listesi" = "Theme List";
+"tema · tüm hiyerarşi" = "themes · full hierarchy";
+"Yeni Ana Tema" = "New Main Theme";
+"Yeni Alt Tema" = "New Subtheme";
+"Seçili Temaya Alt Tema Ekle" = "Add Subtheme to Selected Theme";
+"Seçili temayı sil" = "Delete selected theme";
+"Henüz tema yok" = "No themes yet";
+"Yeni Tema menüsünden ilk temanızı ekleyebilirsiniz." = "Add your first theme from the New Theme menu.";
+"Tema adı" = "Theme name";
+"Alt Tema Ekle" = "Add Subtheme";
+"Temayı Sil" = "Delete Theme";
+"Tema silinsin mi?" = "Delete theme?";
+"Yeni tema “%@” temasının altına eklenecek." = "The new theme will be added under “%@”.";
+"Yeni bir ana tema oluşturulacak." = "A new main theme will be created.";
+"“%@” ile birlikte %d alt tema ve %d kodlama ataması silinecek. Bu işlem geri alınamaz." = "“%@”, %d subtheme(s), and %d coding assignment(s) will be deleted. This cannot be undone.";
+"“%@” ile birlikte %d alt tema silinecek. Bu işlem geri alınamaz." = "“%@” and %d subtheme(s) will be deleted. This cannot be undone.";
+"“%@” teması ve %d kodlama ataması silinecek. Bu işlem geri alınamaz." = "“%@” and %d coding assignment(s) will be deleted. This cannot be undone.";
+"“%@” teması silinecek. Bu işlem geri alınamaz." = "“%@” will be deleted. This cannot be undone.";
 "Analiz Asistanı" = "Analysis Assistant";
 "OpenAI API anahtarı gerekli" = "OpenAI API key required";
 "Ayarları Aç" = "Open Settings";
@@ -137,6 +183,7 @@
 "Transkript Dosyası" = "Transcript File";
 "Ses Kaydı" = "Audio Recording";
 "Henüz dosya seçilmedi" = "No file selected";
+"Transkript dosyasını bırak" = "Drop transcript file";
 "Transkript Seç…" = "Choose Transcript…";
 "Dosyayı Değiştir…" = "Change File…";
 "Henüz ses dosyası seçilmedi" = "No audio file selected";
@@ -198,6 +245,7 @@
 "Ana tema" = "Main theme";
 "Tümünü Temizle" = "Clear All";
 "Katılımcı" = "Participant";
+"Katılımcı seç" = "Select participant";
 "Alıntı" = "Excerpt";
 "Tema yolu" = "Theme Path";
 "Filtreleri temizleyin veya yeni bir kodlama oluşturun." = "Clear the filters or create a new coding.";
@@ -208,6 +256,8 @@
 "Tüm Dalları Aç" = "Expand All Branches";
 "Tüm Dalları Daralt" = "Collapse All Branches";
 "Sığdır" = "Fit";
+"Tümünü Daralt" = "Collapse All";
+"Bir dalı açmak veya kapatmak için tema düğümüne tıklayın. Haritada yalnızca bu katılımcının kodlamalarında kullanılan dallar gösterilir." = "Click a theme node to expand or collapse its branch. The map only shows branches used in this participant's coding.";
 "Temalar" = "Themes";
 "Tema anlatısı" = "Theme Narrative";
 "Otomatik kaydedilir" = "Saved automatically";
@@ -348,8 +398,6 @@
 "Tabloyu Düzenle" = "Edit Table";
 "Metin veya konuşmacı ara" = "Search text or speaker";
 "Satır bulunamadı" = "No rows found";
-"Kodlamak için bir veya art arda birkaç satır seçin." = "Select one or several consecutive rows to code.";
-"Satır işaretleriyle çoklu seçim" = "Select multiple rows using checkboxes";
 "Seçili satırlar silinsin mi?" = "Delete selected rows?";
 "Satırları Sil" = "Delete Rows";
 "Bu satırlara bağlı kodlamalar da güncellenecek ve proje otomatik kaydedilecek." = "Coding linked to these rows will be updated and the project will be saved automatically.";
@@ -375,7 +423,6 @@
 "Alt temaları daralt" = "Collapse subthemes";
 " tema · tüm hiyerarşi" = " themes · full hierarchy";
 ". alt düzey" = " level";
-" satır seçildi" = " row(s) selected";
 " sonuç gösteriliyor" = " results shown";
 " kodlanmış alıntı" = " coded excerpt(s)";
 "Filtrelenmiş Tablo (CSV)" = "Filtered Table (CSV)";
@@ -421,7 +468,6 @@
 "ZIP veya JSON proje yedeği seçin." = "Choose a ZIP or JSON project backup.";
 "ZIP yedeği açılamadı." = "The ZIP backup could not be opened.";
 "Arşivde Proje-Verisi.json bulunamadı." = "Proje-Verisi.json was not found in the archive.";
-"Arşivde proje verisi bulunamadı." = "Project data was not found in the archive.";
 "Kodlanmış Alıntıları Dışa Aktar" = "Export Coded Excerpts";
 "Kodlanmis-Alintilar.csv" = "Coded-Excerpts.csv";
 "Transkripti Excel Olarak Dışa Aktar" = "Export Transcript to Excel";
@@ -620,3 +666,71 @@
 "Ana kod" = "Parent code";
 "Alt kod" = "Child code";
 "istem" = "prompt";
+"Görüşme Kaydı" = "Interview Audio";
+"Ses eklenmedi" = "No audio attached";
+"Ses kaydı ekle…" = "Attach Audio…";
+"Ses kaydını değiştir…" = "Replace Audio…";
+"Ses dosyasını bırak" = "Drop audio file";
+"Desteklenen bir ses dosyası seçin." = "Choose a supported audio file.";
+"Oynatıcıyı genişlet" = "Expand player";
+"Oynatıcıyı küçült" = "Collapse player";
+"Oynat" = "Play";
+"Duraklat" = "Pause";
+"5 saniye geri" = "Back 5 seconds";
+"5 saniye ileri" = "Forward 5 seconds";
+"Kayıt konumu" = "Playback position";
+"Ses düzeyi" = "Volume";
+"Bu görüşmeye ses ekleyin" = "Attach audio to this interview";
+"Satır zamanlarına tek tıkla gidebilir ve kodlarken kaydı dinleyebilirsiniz." = "Jump to transcript timestamps and listen while coding.";
+"Ses Kaydı Seç…" = "Choose Audio…";
+"Seste Bu Satıra Git" = "Go to This Row in Audio";
+"Seçili ilk satırın başlangıç zamanına git" = "Go to the start time of the first selected row";
+"Önce bu görüşmeye bir ses kaydı ekleyin" = "Attach audio to this interview first";
+"Kodlama ses kaydı" = "Coding audio";
+"Ses kaydı projeye eklendi: " = "Audio attached to project: ";
+"Ses kaydı eklenemedi: " = "Could not attach audio: ";
+"Seçili ifade yok" = "No excerpt selected";
+"Seçili satırın sesine git" = "Go to selected row in audio";
+"Kaydedildi" = "Saved";
+"Yeni Tema" = "New Theme";
+"Ana tema başlığı" = "Main theme title";
+"Alt tema başlığı" = "Subtheme title";
+"Alt düzey ekle" = "Add sublevel";
+"Tema atamasını kaldır" = "Remove theme assignment";
+"Hız" = "Speed";
+"Oynatma hızı" = "Playback speed";
+"0,75×" = "0.75×";
+"1,25×" = "1.25×";
+"1,5×" = "1.5×";
+"Listeden Seç" = "Choose from List";
+"Üst tema" = "Parent theme";
+"Üst Tema Seç" = "Choose Parent Theme";
+"Üst Temayı Değiştir" = "Change Parent Theme";
+"Üst temayı kaldır" = "Remove parent theme";
+"Dışa Aktar" = "Export";
+"Dışa aktarma başarısız" = "Export failed";
+"Katılımcı Tema Haritası" = "Participant Theme Map";
+"Katılımcı Haritasını Dışa Aktar" = "Export Participant Map";
+"Tema-Haritasi" = "Theme-Map";
+"Bağlı ifade" = "Linked excerpt";
+"Katılımcı haritası PDF olarak oluşturulamadı." = "The participant map could not be created as a PDF.";
+
+"Temayı Yeniden Adlandır" = "Rename Theme";
+
+"Temayı Taşı…" = "Move Theme…";
+
+"Temayı Taşı" = "Move Theme";
+
+"Yukarı Taşı" = "Move Up";
+
+"Aşağı Taşı" = "Move Down";
+
+"Tema İşlemleri" = "Theme Actions";
+
+"Ana Tema Düzeyi" = "Root Level";
+
+"Taşı" = "Move";
+
+"Alt temalar ve kodlama bağlantıları birlikte taşınır." = "Subthemes and coding links move together.";
+
+"%d/%d satıra atanmış" = "Assigned to %d/%d rows";

@@ -3,6 +3,28 @@ import XCTest
 @testable import ThematicAnalysis
 
 final class ThemeMapViewportStateTests: XCTestCase {
+    @MainActor
+    func testZeroSizeDuringOpeningDoesNotLockInitialFitAtMinimumZoom() {
+        let state = ThemeMapViewportState()
+        let layout = CGSize(width: 2_000, height: 10_000)
+        state.fit(layoutSize: layout, in: .zero)
+        XCTAssertFalse(state.hasInitialFit)
+        state.fit(layoutSize: layout, in: CGSize(width: 1_000, height: 700))
+        XCTAssertTrue(state.hasInitialFit)
+        XCTAssertGreaterThan(state.zoom, ThemeMapViewportState.minimumZoom)
+    }
+
+    @MainActor
+    func testFitLargeHierarchyCanZoomOutBelowTwentyPercent() {
+        let state = ThemeMapViewportState()
+        let layout = CGSize(width: 5_000, height: 20_000)
+        let viewport = CGSize(width: 1_000, height: 700)
+        state.fit(layoutSize: layout, in: viewport)
+        XCTAssertLessThan(state.zoom, 0.2)
+        XCTAssertLessThanOrEqual(layout.width * state.zoom, viewport.width - 70)
+        XCTAssertLessThanOrEqual(layout.height * state.zoom, viewport.height - 70)
+    }
+
     func testResizePreservesZoomAndVisibleCenter() async {
         await MainActor.run {
             let state = ThemeMapViewportState()

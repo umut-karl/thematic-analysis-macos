@@ -105,6 +105,45 @@ final class ProjectLibraryStoreTests: XCTestCase {
         XCTAssertEqual(reopenedLibrary.projects.filter { $0.isDemo == true }.count, 1)
     }
 
+    @MainActor
+    func testRenamesActiveProjectAndPersistsTheNewName() throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = ProjectLibraryStore(storageRoot: root, includeDemoProject: false)
+
+        XCTAssertTrue(library.createProject(named: "Eski Ad"))
+        XCTAssertTrue(library.renameActiveProject(to: "  Yeni Araştırma  "))
+        XCTAssertEqual(library.activeProjectStore?.project.name, "Yeni Araştırma")
+        XCTAssertEqual(library.projects.first?.name, "Yeni Araştırma")
+        library.closeProject()
+
+        let reopened = ProjectLibraryStore(storageRoot: root, includeDemoProject: false)
+        let item = try XCTUnwrap(reopened.projects.first)
+        XCTAssertEqual(item.name, "Yeni Araştırma")
+        reopened.openProject(item)
+        XCTAssertEqual(reopened.activeProjectStore?.project.name, "Yeni Araştırma")
+    }
+
+    @MainActor
+    func testRejectsBlankProjectName() {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = ProjectLibraryStore(storageRoot: root, includeDemoProject: false)
+
+        XCTAssertTrue(library.createProject(named: "Korunacak Ad"))
+        XCTAssertFalse(library.renameActiveProject(to: "   "))
+        XCTAssertEqual(library.activeProjectStore?.project.name, "Korunacak Ad")
+    }
+
+    @MainActor
+    func testNewStoreStartsEmptyWithoutResearchSpecificDefaults() {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = AnalysisStore(storageRoot: root)
+        XCTAssertTrue(store.project.interviews.isEmpty)
+        XCTAssertTrue(store.project.themes.isEmpty)
+    }
+
     private func temporaryRoot() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("ThematicAnalysis-Library-Tests-\(UUID().uuidString)")
     }

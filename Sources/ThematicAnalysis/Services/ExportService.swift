@@ -14,7 +14,7 @@ struct QuoteExportRow {
 
 @MainActor
 enum ExportService {
-    static func readProject(at url: URL) throws -> AnalysisProject {
+    static func readProject(at url: URL, restoringAttachmentsTo destinationRoot: URL? = nil) throws -> AnalysisProject {
         if url.pathExtension.lowercased() == "json" {
             return try JSONDecoder.tematik.decode(AnalysisProject.self, from: Data(contentsOf: url))
         }
@@ -32,13 +32,23 @@ enum ExportService {
             throw NSError(domain: "ThematicAnalysis.Export", code: 3, userInfo: [NSLocalizedDescriptionKey: AppLocalization.string("ZIP yedeği açılamadı.")])
         }
         let enumerator = FileManager.default.enumerator(at: temporaryRoot, includingPropertiesForKeys: nil)
-        let compatibleProjectFilenames = ["Project-Data.json", "Proje-Verisi.json"]
-        guard let projectURL = (enumerator?.allObjects as? [URL])?.first(where: {
-            compatibleProjectFilenames.contains($0.lastPathComponent)
-        }) else {
-            throw NSError(domain: "ThematicAnalysis.Export", code: 4, userInfo: [NSLocalizedDescriptionKey: AppLocalization.string("Arşivde proje verisi bulunamadı.")])
+        guard let projectURL = (enumerator?.allObjects as? [URL])?.first(where: { $0.lastPathComponent == "Proje-Verisi.json" || $0.lastPathComponent == "Project-Data.json" }) else {
+            throw NSError(domain: "ThematicAnalysis.Export", code: 4, userInfo: [NSLocalizedDescriptionKey: AppLocalization.string("Arşivde Proje-Verisi.json bulunamadı.")])
         }
-        return try JSONDecoder.tematik.decode(AnalysisProject.self, from: Data(contentsOf: projectURL))
+        let restoredProject = try JSONDecoder.tematik.decode(AnalysisProject.self, from: Data(contentsOf: projectURL))
+        if let destinationRoot {
+            let bundleRoot = projectURL.deletingLastPathComponent()
+            for folderName in ["Audio", "AnalizAsistani"] {
+                let source = bundleRoot.appendingPathComponent(folderName, isDirectory: true)
+                guard FileManager.default.fileExists(atPath: source.path) else { continue }
+                let destination = destinationRoot.appendingPathComponent(folderName, isDirectory: true)
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    try FileManager.default.removeItem(at: destination)
+                }
+                try FileManager.default.copyItem(at: source, to: destination)
+            }
+        }
+        return restoredProject
     }
 
     static func exportQuotes(_ rows: [QuoteExportRow]) throws -> URL? {
@@ -163,6 +173,13 @@ enum ExportService {
             try FileManager.default.copyItem(
                 at: assistantArtifacts,
                 to: bundle.appendingPathComponent("AnalizAsistani", isDirectory: true)
+            )
+        }
+        let audioArtifacts = store.storageRoot.appendingPathComponent("Audio", isDirectory: true)
+        if FileManager.default.fileExists(atPath: audioArtifacts.path) {
+            try FileManager.default.copyItem(
+                at: audioArtifacts,
+                to: bundle.appendingPathComponent("Audio", isDirectory: true)
             )
         }
 

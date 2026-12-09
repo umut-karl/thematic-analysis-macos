@@ -6,13 +6,24 @@ final class LocalizationTests: XCTestCase {
     func testEnglishLocalizesCoreNavigationAndActions() {
         withLanguage(.english) {
             XCTAssertEqual(AppLocalization.string("Katılımcılar"), "Participants")
+            XCTAssertEqual(AppLocalization.string("Çoğalt"), "Duplicate")
+            XCTAssertEqual(AppLocalization.string("Katılımcıyı Sil"), "Delete Participant")
             XCTAssertEqual(AppLocalization.string("Kodlanmış Alıntılar"), "Coded Excerpts")
             XCTAssertEqual(AppLocalization.string("Tema Haritası"), "Theme Map")
+            XCTAssertEqual(AppLocalization.string("Katılımcı Haritası"), "Participant Map")
+            XCTAssertEqual(AppLocalization.string("Tema yoğunluğu"), "Theme concentration")
+            XCTAssertEqual(AppLocalization.string("Alt tema dalları"), "Subtheme branches")
+            XCTAssertEqual(AppLocalization.string("Üst temaya dön"), "Return to parent theme")
             XCTAssertEqual(AppLocalization.string("Analiz Asistanı"), "Analysis Assistant")
             XCTAssertEqual(AppLocalization.string("Sohbetler"), "Chats")
             XCTAssertEqual(AppLocalization.string("Kaydedilen Analizler"), "Saved Analyses")
             XCTAssertEqual(AppLocalization.string("Ayarlar"), "Settings")
+            XCTAssertEqual(AppLocalization.string("Proje Adını Değiştir"), "Rename Project")
             XCTAssertEqual(AppLocalization.string("Kaydet ve Kodlamayı Bitir"), "Save and Finish Coding")
+            XCTAssertEqual(AppLocalization.string("Üst Tema Seç"), "Choose Parent Theme")
+            XCTAssertEqual(AppLocalization.string("Üst Temayı Değiştir"), "Change Parent Theme")
+            XCTAssertEqual(AppLocalization.string("Transkript dosyasını bırak"), "Drop transcript file")
+            XCTAssertEqual(AppLocalization.string("Desteklenen bir ses dosyası seçin."), "Choose a supported audio file.")
         }
     }
 
@@ -28,7 +39,7 @@ final class LocalizationTests: XCTestCase {
     }
 
     func testFirstRunMigrationSelectsEnglish() throws {
-        let suiteName = "TematikAnaliz-Localization-Tests-\(UUID().uuidString)"
+        let suiteName = "ThematicAnalysis-Localization-Tests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 

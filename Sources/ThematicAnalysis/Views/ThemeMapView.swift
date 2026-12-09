@@ -10,7 +10,7 @@ struct ThemeMapView: View {
     @State private var collapsedThemeIDs: Set<UUID> = []
     @State private var viewportResetToken = 0
 
-    private var layout: ThemeLayout { ThemeLayout(themes: store.project.themes, collapsed: collapsedThemeIDs) }
+    private var layout: ThemeMapLayout { ThemeMapLayout(themes: store.project.themes, collapsed: collapsedThemeIDs) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,6 +44,16 @@ struct ThemeMapView: View {
                 resetToken: $viewportResetToken
             )
             .searchable(text: $query, prompt: "Haritada tema ara")
+        }
+        .onChange(of: store.project.themes) { oldThemes, newThemes in
+            let ids = Set(newThemes.map(\.id))
+            collapsedThemeIDs.formIntersection(ids)
+            if let selectedThemeID, !ids.contains(selectedThemeID) { self.selectedThemeID = nil }
+            let structureChanged = oldThemes.count != newThemes.count || zip(oldThemes, newThemes).contains { old, new in
+                old.id != new.id || old.name != new.name || old.parentID != new.parentID
+                    || old.sortOrder != new.sortOrder || old.colorIndex != new.colorIndex
+            }
+            if structureChanged { viewportResetToken += 1 }
         }
         .inspector(isPresented: Binding(
             get: { selectedThemeID != nil },
@@ -79,7 +89,7 @@ private struct ThemeMapZoomControls: View {
 
     var body: some View {
         Image(systemName: "minus.magnifyingglass")
-        Slider(value: $viewportState.zoom, in: 0.2...2.2, onEditingChanged: { editing in
+        Slider(value: $viewportState.zoom, in: ThemeMapViewportState.minimumZoom...2.2, onEditingChanged: { editing in
             if !editing { viewportState.baseZoom = viewportState.zoom }
         })
         .frame(width: 140)
@@ -95,6 +105,7 @@ private struct ThemeMapZoomControls: View {
 @Observable
 @MainActor
 final class ThemeMapViewportState {
+    static let minimumZoom: CGFloat = 0.01
     var zoom: CGFloat = 1
     var baseZoom: CGFloat = 1
     var panOffset: CGSize = .zero
@@ -102,9 +113,9 @@ final class ThemeMapViewportState {
     private(set) var hasInitialFit = false
 
     func fit(layoutSize: CGSize, in viewport: CGSize) {
-        guard layoutSize.width > 0, layoutSize.height > 0 else { return }
+        guard layoutSize.width > 0, layoutSize.height > 0, viewport.width > 70, viewport.height > 70 else { return }
         let fitted = min((viewport.width - 70) / layoutSize.width, (viewport.height - 70) / layoutSize.height)
-        let targetZoom = min(max(fitted, 0.2), 1.15)
+        let targetZoom = min(max(fitted, Self.minimumZoom), 1.15)
         let targetOffset = CGSize(
             width: (viewport.width - layoutSize.width * targetZoom) / 2,
             height: (viewport.height - layoutSize.height * targetZoom) / 2
@@ -136,7 +147,7 @@ final class ThemeMapViewportState {
 private struct ThemeMapViewport: View {
     @ObservedObject var store: AnalysisStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let layout: ThemeLayout
+    let layout: ThemeMapLayout
     let query: String
     @Binding var selectedThemeID: UUID?
     @Binding var collapsedThemeIDs: Set<UUID>
@@ -175,7 +186,11 @@ private struct ThemeMapViewport: View {
             }
             .onChange(of: resetToken) { fit(layout: layout, in: proxy.size, animated: true) }
             .onChange(of: proxy.size) { oldSize, newSize in
-                viewportState.preserveCenter(from: oldSize, to: newSize)
+                if viewportState.hasInitialFit {
+                    viewportState.preserveCenter(from: oldSize, to: newSize)
+                } else {
+                    fit(layout: layout, in: newSize)
+                }
             }
         }
     }
@@ -234,7 +249,7 @@ private struct ThemeMapViewport: View {
     private func magnificationGesture(viewportSize: CGSize) -> some Gesture {
         MagnificationGesture()
             .onChanged { value in
-                let newZoom = min(max(viewportState.baseZoom * value, 0.2), 2.2)
+                let newZoom = min(max(viewportState.baseZoom * value, ThemeMapViewportState.minimumZoom), 2.2)
                 let center = CGPoint(x: viewportSize.width / 2, y: viewportSize.height / 2)
                 let contentX = (center.x - viewportState.basePanOffset.width) / max(viewportState.baseZoom, 0.01)
                 let contentY = (center.y - viewportState.basePanOffset.height) / max(viewportState.baseZoom, 0.01)
@@ -247,7 +262,7 @@ private struct ThemeMapViewport: View {
             }
     }
 
-    private func fit(layout: ThemeLayout, in viewport: CGSize, animated: Bool = false) {
+    private func fit(layout: ThemeMapLayout, in viewport: CGSize, animated: Bool = false) {
         let update = { viewportState.fit(layoutSize: layout.size, in: viewport) }
         if animated && !reduceMotion {
             withAnimation(.spring(response: 0.46, dampingFraction: 0.88), update)
@@ -284,7 +299,7 @@ private struct ThemeMapViewport: View {
 
 private struct ThemeMapCanvas: View, Equatable {
     let themes: [ThemeNode]
-    let layout: ThemeLayout
+    let layout: ThemeMapLayout
     let query: String
     let selectedThemeID: UUID?
     let collapsedThemeIDs: Set<UUID>
@@ -340,6 +355,7 @@ private struct ThemeMapCanvas: View, Equatable {
                 if let position = layout.positions[theme.id] {
                     ThemeMapNode(
                         theme: theme,
+                        pathName: layout.pathNames[theme.id] ?? theme.name,
                         highlighted: !query.isEmpty && (
                             theme.name.localizedCaseInsensitiveContains(query)
                                 || (layout.pathNames[theme.id] ?? "").localizedCaseInsensitiveContains(query)
@@ -393,6 +409,7 @@ private struct ThemeConnector: Shape {
 private struct ThemeMapNode: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let theme: ThemeNode
+    let pathName: String
     let highlighted: Bool
     let selected: Bool
     let childCount: Int
@@ -430,8 +447,8 @@ private struct ThemeMapNode: View {
         .background(highlighted ? Color.yellow.opacity(0.35) : ThemePalette.color(theme.colorIndex).opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(ThemePalette.color(theme.colorIndex), lineWidth: selected ? 3 : (theme.parentID == nil ? 2 : 1)))
         .shadow(color: .black.opacity(selected ? 0.14 : 0.05), radius: selected ? 6 : 3, y: 1)
-        .help("Bu temaya bağlı alıntıları göster")
-        .accessibilityLabel("\(AppLocalization.string("Tema")): \(theme.name)")
+        .help(Text(verbatim: pathName + "\n" + AppLocalization.string("Bu temaya bağlı alıntıları göster")))
+        .accessibilityLabel(Text(verbatim: "\(AppLocalization.string("Tema")): \(pathName)"))
     }
 }
 
@@ -588,100 +605,9 @@ private struct ThemeEvidence: Identifiable {
     let assignedPaths: [String]
 }
 
-private struct ThemeLayout: Equatable {
-    struct Edge: Identifiable, Equatable {
-        let parent: UUID
-        let child: UUID
-        var id: UUID { child }
-    }
-    var positions: [UUID: CGPoint] = [:]
-    var edges: [Edge] = []
-    var rootIDs: [UUID] = []
-    var childCounts: [UUID: Int] = [:]
-    var colorIndexes: [UUID: Int] = [:]
-    var pathNames: [UUID: String] = [:]
-    var centerPosition: CGPoint = .zero
-    var size = CGSize(width: 900, height: 600)
-
-    init(themes: [ThemeNode], collapsed: Set<UUID>) {
-        let grouped = Dictionary(grouping: themes, by: \.parentID)
-        let themesByID = Dictionary(uniqueKeysWithValues: themes.map { ($0.id, $0) })
-        childCounts = Dictionary(uniqueKeysWithValues: themes.map { ($0.id, grouped[$0.id]?.count ?? 0) })
-        colorIndexes = Dictionary(uniqueKeysWithValues: themes.map { ($0.id, $0.colorIndex) })
-
-        func pathName(for theme: ThemeNode, visiting: inout Set<UUID>) -> String {
-            if let cached = pathNames[theme.id] { return cached }
-            guard visiting.insert(theme.id).inserted else { return theme.name }
-            defer { visiting.remove(theme.id) }
-            let result: String
-            if let parentID = theme.parentID, let parent = themesByID[parentID] {
-                result = pathName(for: parent, visiting: &visiting) + " › " + theme.name
-            } else {
-                result = theme.name
-            }
-            pathNames[theme.id] = result
-            return result
-        }
-        for theme in themes {
-            var visiting: Set<UUID> = []
-            _ = pathName(for: theme, visiting: &visiting)
-        }
-
-        let roots = (grouped[nil] ?? []).sorted { $0.name < $1.name }
-        rootIDs = roots.map(\.id)
-        let leftRoots = roots.enumerated().compactMap { $0.offset.isMultiple(of: 2) ? $0.element : nil }
-        let rightRoots = roots.enumerated().compactMap { !$0.offset.isMultiple(of: 2) ? $0.element : nil }
-
-        func maximumDepth(_ node: ThemeNode, depth: Int = 0) -> Int {
-            let children = collapsed.contains(node.id) ? [] : (grouped[node.id] ?? [])
-            return children.map { maximumDepth($0, depth: depth + 1) }.max() ?? depth
-        }
-        let leftDepth = leftRoots.map { maximumDepth($0) }.max() ?? 0
-        let rightDepth = rightRoots.map { maximumDepth($0) }.max() ?? 0
-        let centerX = CGFloat(leftDepth + 1) * 250 + 210
-        let rowHeight: CGFloat = 68
-        var leftIDs: [UUID] = [], rightIDs: [UUID] = []
-
-        func place(_ node: ThemeNode, depth: Int, direction: CGFloat, row: inout Int, sideIDs: inout [UUID]) -> CGFloat {
-            sideIDs.append(node.id)
-            let children = collapsed.contains(node.id) ? [] : (grouped[node.id] ?? []).sorted { $0.name < $1.name }
-            let centerRow: CGFloat
-            if children.isEmpty {
-                centerRow = CGFloat(row)
-                row += 1
-            } else {
-                var childRows: [CGFloat] = []
-                for child in children {
-                    edges.append(Edge(parent: node.id, child: child.id))
-                    childRows.append(place(child, depth: depth + 1, direction: direction, row: &row, sideIDs: &sideIDs))
-                }
-                centerRow = ((childRows.first ?? 0) + (childRows.last ?? 0)) / 2
-            }
-            let x = direction < 0
-                ? centerX - 240 - 190 - CGFloat(depth) * 250
-                : centerX + 240 + CGFloat(depth) * 250
-            positions[node.id] = CGPoint(x: x, y: centerRow * rowHeight)
-            return centerRow
-        }
-
-        var leftRows = 0, rightRows = 0
-        for root in leftRoots { _ = place(root, depth: 0, direction: -1, row: &leftRows, sideIDs: &leftIDs) }
-        for root in rightRoots { _ = place(root, depth: 0, direction: 1, row: &rightRows, sideIDs: &rightIDs) }
-
-        let totalRows = max(leftRows, rightRows, 1)
-        let leftShift = CGFloat(totalRows - leftRows) * rowHeight / 2
-        let rightShift = CGFloat(totalRows - rightRows) * rowHeight / 2
-        for id in leftIDs { positions[id]?.y += leftShift }
-        for id in rightIDs { positions[id]?.y += rightShift }
-
-        let rightEdge = centerX + 240 + CGFloat(rightDepth) * 250 + 190
-        size = CGSize(width: max(rightEdge + 30, centerX + 240), height: CGFloat(totalRows) * rowHeight + 50)
-        centerPosition = CGPoint(x: centerX - 70, y: max(12, (size.height - 48) / 2))
-    }
-}
 
 enum ThemePalette {
     static func color(_ index: Int) -> Color {
-        [.orange, .yellow, .blue, .purple, .mint, .pink][abs(index) % 6]
+        [.orange, .yellow, .blue, .purple, .mint, .pink, .teal, .indigo, .cyan, .brown, .green, .red][abs(index) % 12]
     }
 }

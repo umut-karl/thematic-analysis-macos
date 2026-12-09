@@ -49,7 +49,7 @@ final class OpenAITranscriptionTests: XCTestCase {
     func testCreatesNewCaseFromTranscription() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("ThematicAnalysis-Transcribe-Test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let store = AnalysisStore(storageRoot: root)
+        let store = AnalysisStore(storageRoot: root, initialProject: TestProjectFactory.makeProject())
         let before = store.project.interviews.count
 
         let interviewID = store.createTranscribedCase(
@@ -72,7 +72,7 @@ final class OpenAITranscriptionTests: XCTestCase {
     func testCreatesDiarizedCaseWithMappedSpeakersAndTimes() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("ThematicAnalysis-Diarize-Test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let store = AnalysisStore(storageRoot: root)
+        let store = AnalysisStore(storageRoot: root, initialProject: TestProjectFactory.makeProject())
         let source = [
             OpenAITranscriptionSegment(speaker: "A", start: 0.2, end: 4.1, text: "Hoş geldiniz."),
             OpenAITranscriptionSegment(speaker: "B", start: 4.2, end: 65.3, text: "Teşekkür ederim.")
@@ -100,5 +100,33 @@ final class OpenAITranscriptionTests: XCTestCase {
         XCTAssertEqual(store.selectedInterview?.participantDetails?.occupation, "Araştırmacı")
         XCTAssertTrue(store.selectedInterview?.participantDetails?.notes.contains("Ön görüşme notu") == true)
         XCTAssertTrue(store.selectedInterview?.participantDetails?.notes.contains("gpt-4o-transcribe-diarize") == true)
+    }
+
+    @MainActor
+    func testDiarizedCaseKeepsSourceAudioForCoding() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("ThematicAnalysis-Diarize-Audio-Test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let sourceAudio = root.appendingPathComponent("kaynak.m4a")
+        try Data([0x00, 0x01, 0x02]).write(to: sourceAudio)
+        let store = AnalysisStore(storageRoot: root.appendingPathComponent("project"), initialProject: TestProjectFactory.makeProject())
+
+        let interviewID = store.createDiarizedCase(
+            participantName: "Burak",
+            interviewName: "Burak Görüşmesi",
+            diarizedSegments: [
+                OpenAITranscriptionSegment(speaker: "A", start: 0, end: 3, text: "Merhaba.")
+            ],
+            speakerNames: ["A": "Burak"],
+            sourceFileName: sourceAudio.lastPathComponent,
+            model: "gpt-4o-transcribe-diarize",
+            sourceAudioURL: sourceAudio
+        )
+
+        let createdID = try XCTUnwrap(interviewID)
+        XCTAssertNotNil(store.project.interviews.first(where: { $0.id == createdID })?.audioRelativePath)
+        let copiedAudio = try XCTUnwrap(store.audioURL(for: createdID))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: copiedAudio.path))
+        XCTAssertEqual(try Data(contentsOf: copiedAudio), Data([0x00, 0x01, 0x02]))
     }
 }

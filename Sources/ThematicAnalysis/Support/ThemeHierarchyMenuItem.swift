@@ -25,6 +25,9 @@ struct ThemeHierarchyPickerButton: View {
     @ObservedObject var store: AnalysisStore
     let title: String
     var prominent = true
+    var keepsPresentedAfterSelection = false
+    var selectedThemeIDs: Set<UUID> = []
+    var browserTitle = AppLocalization.string("Tema Seç")
     let choose: (UUID) -> Void
     @State private var isPresented = false
 
@@ -37,9 +40,9 @@ struct ThemeHierarchyPickerButton: View {
             }
         }
         .popover(isPresented: $isPresented, arrowEdge: .top) {
-            ThemeHierarchyBrowser(store: store) { id in
+            ThemeHierarchyBrowser(store: store, title: browserTitle, selectedThemeIDs: selectedThemeIDs) { id in
                 choose(id)
-                isPresented = false
+                if !keepsPresentedAfterSelection { isPresented = false }
             }
             .frame(minWidth: 440, idealWidth: 500, minHeight: 520, idealHeight: 620)
         }
@@ -58,37 +61,26 @@ struct ThemeHierarchyPickerButton: View {
 
 private struct ThemeHierarchyBrowser: View {
     @ObservedObject var store: AnalysisStore
+    let title: String
+    let selectedThemeIDs: Set<UUID>
     let choose: (UUID) -> Void
     @State private var query = ""
     @State private var expandedThemeIDs: Set<UUID> = []
+    @State private var catalog = ThemeCatalogIndex(themes: [])
 
-    private var branchIDs: Set<UUID> {
-        Set(store.project.themes.compactMap { theme in
-            store.children(of: theme.id).isEmpty ? nil : theme.id
-        })
-    }
-
-    private var searchResults: [ThemeNode] {
-        let clean = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty else { return [] }
-        return store.project.themes.filter {
-            $0.name.localizedCaseInsensitiveContains(clean)
-                || store.themePathName(for: $0.id).localizedCaseInsensitiveContains(clean)
-        }
-        .sorted { store.themePathName(for: $0.id).localizedCaseInsensitiveCompare(store.themePathName(for: $1.id)) == .orderedAscending }
-    }
+    private var searchResults: [ThemeCatalogEntry] { catalog.search(query) }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tema Seç").font(.headline)
+                    Text(verbatim: title).font(.headline)
                     Text(store.project.themes.count.formatted()) + Text(" tema · tüm hiyerarşi")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Tümünü Aç") { withAnimation(.easeInOut(duration: 0.2)) { expandedThemeIDs = branchIDs } }
-                    .disabled(expandedThemeIDs == branchIDs)
+                Button("Tümünü Aç") { withAnimation(.easeInOut(duration: 0.2)) { expandedThemeIDs = catalog.branchIDs } }
+                    .disabled(expandedThemeIDs == catalog.branchIDs)
                 Button("Daralt") { withAnimation(.easeInOut(duration: 0.2)) { expandedThemeIDs.removeAll() } }
                     .disabled(expandedThemeIDs.isEmpty)
             }
@@ -103,11 +95,12 @@ private struct ThemeHierarchyBrowser: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        ForEach(store.children(of: nil)) { root in
+                        ForEach(catalog.roots) { root in
                             ThemeHierarchyBrowserRow(
                                 node: root,
                                 depth: 0,
-                                store: store,
+                                catalog: catalog,
+                                selectedThemeIDs: selectedThemeIDs,
                                 expandedThemeIDs: $expandedThemeIDs,
                                 choose: choose
                             )
@@ -116,35 +109,50 @@ private struct ThemeHierarchyBrowser: View {
                         ContentUnavailableView.search(text: query)
                             .frame(maxWidth: .infinity).padding(.top, 50)
                     } else {
-                        ForEach(searchResults) { theme in
-                            Button { choose(theme.id) } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(theme.name).fontWeight(.medium)
-                                    Text(store.themePathName(for: theme.id))
-                                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        ForEach(searchResults) { entry in
+                            Button { choose(entry.id) } label: {
+                                HStack(spacing: 8) {
+                                    Circle().fill(ThemePalette.color(entry.theme.colorIndex)).frame(width: 7, height: 7)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(entry.theme.name).fontWeight(.medium)
+                                        Text(entry.pathName)
+                                            .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                    }
+                                    Spacer()
+                                    if selectedThemeIDs.contains(entry.id) {
+                                        Image(systemName: "checkmark").foregroundStyle(.secondary)
+                                    }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 12).padding(.vertical, 7)
                             }
                             .buttonStyle(.plain)
+                            .disabled(selectedThemeIDs.contains(entry.id))
                         }
                     }
                 }
                 .padding(8)
             }
         }
-        .onAppear { expandedThemeIDs.removeAll() }
+        .onAppear {
+            expandedThemeIDs.removeAll()
+            catalog = ThemeCatalogIndex(themes: store.project.themes)
+        }
+        .onChange(of: store.project.themes) {
+            catalog = ThemeCatalogIndex(themes: store.project.themes)
+        }
     }
 }
 
 private struct ThemeHierarchyBrowserRow: View {
     let node: ThemeNode
     let depth: Int
-    @ObservedObject var store: AnalysisStore
+    let catalog: ThemeCatalogIndex
+    let selectedThemeIDs: Set<UUID>
     @Binding var expandedThemeIDs: Set<UUID>
     let choose: (UUID) -> Void
 
-    private var children: [ThemeNode] { store.children(of: node.id) }
+    private var children: [ThemeNode] { catalog.children(of: node.id) }
     private var isExpanded: Bool { expandedThemeIDs.contains(node.id) }
 
     var body: some View {
@@ -178,10 +186,14 @@ private struct ThemeHierarchyBrowserRow: View {
                         if !children.isEmpty {
                             Text("\(children.count)").font(.caption2).foregroundStyle(.tertiary)
                         }
+                        if selectedThemeIDs.contains(node.id) {
+                            Image(systemName: "checkmark").foregroundStyle(.secondary)
+                        }
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(selectedThemeIDs.contains(node.id))
             }
             .padding(.leading, CGFloat(depth) * 15)
             .padding(.horizontal, 5).padding(.vertical, 3)
@@ -191,7 +203,8 @@ private struct ThemeHierarchyBrowserRow: View {
                     ThemeHierarchyBrowserRow(
                         node: child,
                         depth: depth + 1,
-                        store: store,
+                        catalog: catalog,
+                        selectedThemeIDs: selectedThemeIDs,
                         expandedThemeIDs: $expandedThemeIDs,
                         choose: choose
                     )

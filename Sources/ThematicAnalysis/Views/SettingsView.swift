@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @ObservedObject var library: ProjectLibraryStore
     @AppStorage("hasOpenAIAPIKey") private var hasOpenAIAPIKey = false
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.turkish.rawValue
     @AppStorage("openAIAnalysisModel") private var analysisModel = AnalysisModelCatalog.defaultModelID
@@ -28,6 +29,7 @@ struct SettingsView: View {
     @State private var availableModels = AnalysisModelCatalog.fallbackModelIDs
     @State private var isRefreshingModels = false
     @State private var modelMessage = ""
+    @State private var projectName = ""
 
     private var hasStoredKey: Bool {
         !savedAPIKey.isEmpty
@@ -56,6 +58,7 @@ struct SettingsView: View {
         }
         .frame(width: 680, height: 640)
         .task {
+            loadProjectName()
             reload()
             loadCachedModels()
             reconcileSettings()
@@ -64,10 +67,35 @@ struct SettingsView: View {
         .onChange(of: analysisModel) { _, _ in
             reconcileSettings()
         }
+        .onChange(of: library.activeProjectID) { _, _ in
+            loadProjectName()
+        }
     }
 
     private var generalSettings: some View {
         Form {
+            Section {
+                if library.activeProjectStore != nil {
+                    LabeledContent(text("Proje adı")) {
+                        HStack(spacing: 8) {
+                            TextField(text("Proje adı"), text: $projectName)
+                                .labelsHidden()
+                                .textFieldStyle(.roundedBorder)
+                                .frame(maxWidth: 280)
+                                .onSubmit(renameProject)
+                            Button(text("Proje Adını Değiştir"), action: renameProject)
+                                .buttonStyle(.borderedProminent)
+                                .disabled(!canRenameProject)
+                        }
+                    }
+                } else {
+                    Label(text("Proje adını değiştirmek için önce bir proje açın."), systemImage: "folder")
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text(verbatim: text("Proje"))
+            }
+
             Section {
                 Picker(text("Uygulama dili"), selection: $appLanguage) {
                     ForEach(AppLanguage.allCases) { language in
@@ -273,6 +301,21 @@ struct SettingsView: View {
 
     private func text(_ source: String) -> String {
         AppLocalization.string(source)
+    }
+
+    private var canRenameProject: Bool {
+        guard let currentName = library.activeProjectStore?.project.name else { return false }
+        let cleanName = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !cleanName.isEmpty && cleanName != currentName
+    }
+
+    private func loadProjectName() {
+        projectName = library.activeProjectStore?.project.name ?? ""
+    }
+
+    private func renameProject() {
+        guard library.renameActiveProject(to: projectName) else { return }
+        loadProjectName()
     }
 
     private var modelOptions: [String] {

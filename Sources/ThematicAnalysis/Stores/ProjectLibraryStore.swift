@@ -111,6 +111,30 @@ final class ProjectLibraryStore: ObservableObject {
         lastMessage = "Proje kütüphanesi"
     }
 
+    @discardableResult
+    func renameActiveProject(to name: String) -> Bool {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanName.isEmpty else {
+            lastMessage = "Proje adı boş bırakılamaz."
+            return false
+        }
+        guard let store = activeProjectStore,
+              let id = activeProjectID,
+              let index = projects.firstIndex(where: { $0.id == id }) else {
+            lastMessage = "Yeniden adlandırmak için bir proje açın."
+            return false
+        }
+        guard store.project.name != cleanName else { return true }
+
+        store.project.name = cleanName
+        store.persist(message: "Proje adı güncellendi.")
+        projects[index].name = cleanName
+        projects[index].updatedAt = store.project.updatedAt
+        persistIndex()
+        lastMessage = "Proje adı güncellendi."
+        return true
+    }
+
     func importProject(from url: URL) async {
         let didAccess = url.startAccessingSecurityScopedResource()
         defer { if didAccess { url.stopAccessingSecurityScopedResource() } }

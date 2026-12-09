@@ -49,7 +49,7 @@ struct ThematicAnalysisApp: App {
         }
 
         Settings {
-            SettingsView()
+            SettingsView(library: library)
                 .environment(\.locale, locale)
         }
     }

@@ -2,6 +2,14 @@ import XCTest
 @testable import ThematicAnalysis
 
 final class TranscriptImporterTests: XCTestCase {
+    func testTranscriptDropSupportAcceptsSupportedFilesOnly() {
+        XCTAssertTrue(TranscriptImporter.supportsFile(at: URL(fileURLWithPath: "/tmp/interview.XLSX")))
+        XCTAssertTrue(TranscriptImporter.supportsFile(at: URL(fileURLWithPath: "/tmp/interview.csv")))
+        XCTAssertTrue(TranscriptImporter.supportsFile(at: URL(fileURLWithPath: "/tmp/interview.tsv")))
+        XCTAssertFalse(TranscriptImporter.supportsFile(at: URL(fileURLWithPath: "/tmp/interview.pdf")))
+        XCTAssertFalse(TranscriptImporter.supportsFile(at: URL(string: "https://example.com/interview.csv")!))
+    }
+
     func testMapsTurkishTranscriptHeaders() {
         let rows = [
             ["sira", "parca", "konusmaci", "baslangic", "bitis", "metin"],
@@ -94,7 +102,7 @@ final class TranscriptImporterTests: XCTestCase {
         }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("ThematicAnalysis-Test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let store = AnalysisStore(storageRoot: root)
+        let store = AnalysisStore(storageRoot: root, initialProject: TestProjectFactory.makeProject())
         let before = store.project.interviews.count
         let details = ParticipantDetails(gender: "Kadın", age: "35", occupation: "Araştırmacı")
         let result = await store.createParticipant(name: "Fatma", details: details, transcriptURL: URL(fileURLWithPath: path))
@@ -103,5 +111,35 @@ final class TranscriptImporterTests: XCTestCase {
         XCTAssertEqual(store.selectedInterview?.name, "Fatma Transkripti")
         XCTAssertEqual(store.selectedInterview?.segments.count, 480)
         XCTAssertEqual(store.selectedInterview?.participantDetails?.occupation, "Araştırmacı")
+    }
+
+    @MainActor
+    func testCreatingParticipantFromDroppedTranscriptPreservesExistingRecords() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("ThematicAnalysis-Drop-Test-\(UUID().uuidString)")
+        let transcript = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).csv")
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            try? FileManager.default.removeItem(at: transcript)
+        }
+        try "sira,konusmaci,baslangic,bitis,metin\n1,A,00:00,00:03,Yeni görüşme".write(
+            to: transcript,
+            atomically: true,
+            encoding: .utf8
+        )
+        let store = AnalysisStore(storageRoot: root, initialProject: TestProjectFactory.makeProject())
+        let existingIDs = Set(store.project.interviews.map(\.id))
+        let existingCount = store.project.interviews.count
+
+        let result = await store.createParticipant(
+            name: "Yeni Katılımcı",
+            details: ParticipantDetails(),
+            transcriptURL: transcript
+        )
+
+        XCTAssertTrue(result)
+        XCTAssertEqual(store.project.interviews.count, existingCount + 1)
+        XCTAssertTrue(existingIDs.isSubset(of: Set(store.project.interviews.map(\.id))))
+        XCTAssertEqual(store.selectedInterview?.participant, "Yeni Katılımcı")
+        XCTAssertEqual(store.selectedInterview?.segments.map(\.text), ["Yeni görüşme"])
     }
 }

@@ -40,12 +40,17 @@ struct ContentView: View {
                         onSaved: { section = .coding }
                     )
                 case .participants:
-                    ParticipantDirectoryView(store: store)
+                    ParticipantDirectoryView(store: store) { interviewID in
+                        store.selectInterview(interviewID)
+                        section = .coding
+                    }
                 case .transcript: TranscriptTableView(store: store, codingMode: false)
                 case .coding: CodingWorkspaceView(store: store)
                 case .coded: CodedQuotesView(store: store)
                 case .overview: ProjectOverviewView(store: store)
+                case .themeList: ThemeListView(store: store)
                 case .map: ThemeMapView(store: store)
+                case .participantMap: ParticipantThemeMapView(store: store)
                 case .assistant:
                     AnalysisAssistantView(
                         store: store,
@@ -81,13 +86,18 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     if section != .addParticipant {
-                        if section == .transcript || section == .coding || section == .coded {
-                            Picker("Görüşme", selection: $store.selectedInterviewID) {
+                        if section == .transcript || section == .coded {
+                            Picker("Katılımcı", selection: Binding(
+                                get: { store.selectedInterviewID },
+                                set: { store.selectInterview($0) }
+                            )) {
                                 ForEach(store.project.interviews) { interview in
-                                    Text(interview.name).tag(Optional(interview.id))
+                                    Text(interview.participant.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? interview.name : interview.participant)
+                                        .tag(Optional(interview.id))
                                 }
                             }
                             .frame(maxWidth: 220)
+                            .help("Katılımcı seç")
                         }
                         Menu {
                             Button("Tam Yedek Al…") {
@@ -105,11 +115,6 @@ struct ContentView: View {
                         }
                         .help("Tam proje yedeği al veya daha önceki yedeği geri yükle")
                     }
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if store.isImporting || store.lastMessage != "Hazır" {
-                    StatusBar(message: store.lastMessage, isBusy: store.isImporting)
                 }
             }
         }
@@ -137,19 +142,5 @@ struct ContentView: View {
         } message: {
             Text("Mevcut proje önce yerel olarak yedeklenecek, ardından seçtiğiniz arşiv açılacak.")
         }
-    }
-}
-
-private struct StatusBar: View {
-    let message: String
-    let isBusy: Bool
-    var body: some View {
-        HStack(spacing: 8) {
-            if isBusy { ProgressView().controlSize(.small) }
-            Text(verbatim: AppLocalization.string(message)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            Spacer()
-        }
-        .padding(.horizontal, 12).frame(height: 28)
-        .background(.bar)
     }
 }

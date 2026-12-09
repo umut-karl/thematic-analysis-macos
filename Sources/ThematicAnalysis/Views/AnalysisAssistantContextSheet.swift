@@ -25,81 +25,81 @@ struct AnalysisAssistantContextView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                    contextSection(title: localized("Analiz Brifi")) {
-                        ContextMultilineField(
-                            title: localized("Araştırma sorusu"),
-                            text: $workspace.brief.researchQuestion
-                        )
-                        ContextSingleLineField(
-                            title: localized("Kuramsal veya epistemolojik yaklaşım"),
-                            text: $workspace.brief.theoreticalApproach
-                        )
-                        ContextMultilineField(
-                            title: localized("Araştırmacının konumlanışı ve varsayımları"),
-                            text: $workspace.brief.researcherPosition
-                        )
-                        ContextSingleLineField(
-                            title: localized("Analiz birimi"),
-                            text: $workspace.brief.analysisUnit
-                        )
-                        ContextMultilineField(
-                            title: localized("Kapsam dışında tutulacak veri veya yorumlar"),
-                            text: $workspace.brief.exclusions
-                        )
+                contextSection(title: localized("Analiz Brifi")) {
+                    ContextMultilineField(
+                        title: localized("Araştırma sorusu"),
+                        text: $workspace.brief.researchQuestion
+                    )
+                    ContextSingleLineField(
+                        title: localized("Kuramsal veya epistemolojik yaklaşım"),
+                        text: $workspace.brief.theoreticalApproach
+                    )
+                    ContextMultilineField(
+                        title: localized("Araştırmacının konumlanışı ve varsayımları"),
+                        text: $workspace.brief.researcherPosition
+                    )
+                    ContextSingleLineField(
+                        title: localized("Analiz birimi"),
+                        text: $workspace.brief.analysisUnit
+                    )
+                    ContextMultilineField(
+                        title: localized("Kapsam dışında tutulacak veri veya yorumlar"),
+                        text: $workspace.brief.exclusions
+                    )
+                }
+
+                contextSection(title: localized("Veri Kapsamı")) {
+                    LabeledContent(localized("Kapsam")) {
+                        Picker("", selection: $workspace.scope.kind) {
+                            Text(verbatim: localized("Tüm proje")).tag(AnalysisAssistantScope.Kind.project)
+                            Text(verbatim: localized("Tek görüşme")).tag(AnalysisAssistantScope.Kind.interview)
+                            Text(verbatim: localized("Tema dalı")).tag(AnalysisAssistantScope.Kind.theme)
+                        }
+                        .labelsHidden()
+                        .frame(maxWidth: 240)
                     }
 
-                    contextSection(title: localized("Veri Kapsamı")) {
-                        LabeledContent(localized("Kapsam")) {
-                            Picker("", selection: $workspace.scope.kind) {
-                                Text(verbatim: localized("Tüm proje")).tag(AnalysisAssistantScope.Kind.project)
-                                Text(verbatim: localized("Tek görüşme")).tag(AnalysisAssistantScope.Kind.interview)
-                                Text(verbatim: localized("Tema dalı")).tag(AnalysisAssistantScope.Kind.theme)
+                    if workspace.scope.kind == .interview {
+                        LabeledContent(localized("Görüşme")) {
+                            Picker("", selection: $workspace.scope.interviewID) {
+                                Text(verbatim: localized("Seçin")).tag(Optional<UUID>.none)
+                                ForEach(project.interviews) { interview in
+                                    Text("\(interview.participant) · \(interview.name)").tag(Optional(interview.id))
+                                }
                             }
                             .labelsHidden()
-                            .frame(maxWidth: 240)
+                            .frame(maxWidth: 320)
                         }
-
-                        if workspace.scope.kind == .interview {
-                            LabeledContent(localized("Görüşme")) {
-                                Picker("", selection: $workspace.scope.interviewID) {
-                                    Text(verbatim: localized("Seçin")).tag(Optional<UUID>.none)
-                                    ForEach(project.interviews) { interview in
-                                        Text("\(interview.participant) · \(interview.name)").tag(Optional(interview.id))
-                                    }
-                                }
-                                .labelsHidden()
-                                .frame(maxWidth: 320)
-                            }
-                        }
-
-                        if workspace.scope.kind == .theme {
-                            LabeledContent(localized("Tema")) {
-                                Picker("", selection: $workspace.scope.themeID) {
-                                    Text(verbatim: localized("Seçin")).tag(Optional<UUID>.none)
-                                    ForEach(project.themes) { theme in
-                                        Text(themePath(theme.id)).tag(Optional(theme.id))
-                                    }
-                                }
-                                .labelsHidden()
-                                .frame(maxWidth: 320)
-                            }
-                        }
-
-                        Divider()
-                        Stepper(
-                            surroundingRowsTitle,
-                            value: $workspace.scope.surroundingRowCount,
-                            in: 0...10
-                        )
-                        Text(verbatim: localized("Konuşma bağlamı özellikle kısa cevapların, görüşmeci yönlendirmelerinin ve sıralı etkileşimin yorumlanmasını kolaylaştırır."))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
                     }
 
-                    if !workspace.persistenceError.isEmpty {
-                        Label(workspace.persistenceError, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
+                    if workspace.scope.kind == .theme {
+                        LabeledContent(localized("Tema")) {
+                            Picker("", selection: $workspace.scope.themeID) {
+                                Text(verbatim: localized("Seçin")).tag(Optional<UUID>.none)
+                                ForEach(project.themes) { theme in
+                                    Text(themePath(theme.id)).tag(Optional(theme.id))
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(maxWidth: 320)
+                        }
                     }
+
+                    Divider()
+                    Stepper(
+                        surroundingRowsTitle,
+                        value: $workspace.scope.surroundingRowCount,
+                        in: 0...10
+                    )
+                    Text(verbatim: localized("Konuşma bağlamı özellikle kısa cevapların, görüşmeci yönlendirmelerinin ve sıralı etkileşimin yorumlanmasını kolaylaştırır."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if !workspace.persistenceError.isEmpty {
+                    Label(workspace.persistenceError, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                }
             }
             .frame(maxWidth: 760)
             .padding(32)

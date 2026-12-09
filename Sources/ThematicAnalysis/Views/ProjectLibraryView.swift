@@ -16,6 +16,9 @@ struct AppRootView: View {
         .sheet(isPresented: $library.isCreatingProject) {
             NewProjectView(library: library)
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            library.activeProjectStore?.persist()
+        }
     }
 }
 
